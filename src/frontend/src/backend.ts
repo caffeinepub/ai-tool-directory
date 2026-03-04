@@ -89,63 +89,85 @@ export class ExternalBlob {
         return this;
     }
 }
-export interface SearchResult {
-    tools: Array<Tool>;
-    totalResults: bigint;
+export interface NewToolInput {
+    url: string;
+    name: string;
+    description: string;
+    logoUrl: string;
+    category: Category;
 }
 export interface Tool {
     id: bigint;
+    url: string;
     upvotes: bigint;
-    featured: boolean;
-    websiteUrl: string;
     name: string;
-    tags: Array<string>;
+    submittedAt: bigint;
     description: string;
-    category: string;
-    pricingModel: string;
-    longDescription: string;
-    dateAdded: bigint;
+    logoUrl: string;
+    category: Category;
+}
+export enum Category {
+    Productivity = "Productivity",
+    Research = "Research",
+    Code = "Code",
+    ImageGeneration = "ImageGeneration",
+    Writing = "Writing",
+    Audio = "Audio",
+    Other = "Other",
+    Video = "Video"
 }
 export interface backendInterface {
-    addTool(name: string, description: string, longDescription: string, category: string, tags: Array<string>, websiteUrl: string, pricingModel: string, featured: boolean): Promise<bigint>;
-    getAllCategories(): Promise<Array<string>>;
+    filterByCategory(category: Category): Promise<Array<Tool>>;
+    getAllTools(): Promise<Array<Tool>>;
+    getCategoryName(category: Category): Promise<string>;
     getFeaturedTools(): Promise<Array<Tool>>;
-    getMostUpvotedTools(): Promise<Array<Tool>>;
-    getToolById(id: bigint): Promise<Tool | null>;
-    getToolsByCategory(category: string): Promise<Array<Tool>>;
-    getTotalToolCount(): Promise<bigint>;
-    initialize(): Promise<void>;
-    listAllTools(searchText: string | null, categoryFilter: string | null): Promise<SearchResult>;
+    getTool(id: bigint): Promise<Tool | null>;
+    searchTools(keyword: string): Promise<Array<Tool>>;
+    submitTool(newTool: NewToolInput): Promise<bigint>;
     upvoteTool(id: bigint): Promise<void>;
 }
-import type { Tool as _Tool } from "./declarations/backend.did.d.ts";
+import type { Category as _Category, NewToolInput as _NewToolInput, Tool as _Tool } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
-    async addTool(arg0: string, arg1: string, arg2: string, arg3: string, arg4: Array<string>, arg5: string, arg6: string, arg7: boolean): Promise<bigint> {
+    async filterByCategory(arg0: Category): Promise<Array<Tool>> {
         if (this.processError) {
             try {
-                const result = await this.actor.addTool(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
-                return result;
+                const result = await this.actor.filterByCategory(to_candid_Category_n1(this._uploadFile, this._downloadFile, arg0));
+                return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.addTool(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
-            return result;
+            const result = await this.actor.filterByCategory(to_candid_Category_n1(this._uploadFile, this._downloadFile, arg0));
+            return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
         }
     }
-    async getAllCategories(): Promise<Array<string>> {
+    async getAllTools(): Promise<Array<Tool>> {
         if (this.processError) {
             try {
-                const result = await this.actor.getAllCategories();
+                const result = await this.actor.getAllTools();
+                return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getAllTools();
+            return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getCategoryName(arg0: Category): Promise<string> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCategoryName(to_candid_Category_n1(this._uploadFile, this._downloadFile, arg0));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.getAllCategories();
+            const result = await this.actor.getCategoryName(to_candid_Category_n1(this._uploadFile, this._downloadFile, arg0));
             return result;
         }
     }
@@ -153,97 +175,55 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getFeaturedTools();
-                return result;
+                return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getFeaturedTools();
-            return result;
+            return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
         }
     }
-    async getMostUpvotedTools(): Promise<Array<Tool>> {
+    async getTool(arg0: bigint): Promise<Tool | null> {
         if (this.processError) {
             try {
-                const result = await this.actor.getMostUpvotedTools();
+                const result = await this.actor.getTool(arg0);
+                return from_candid_opt_n8(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getTool(arg0);
+            return from_candid_opt_n8(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async searchTools(arg0: string): Promise<Array<Tool>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.searchTools(arg0);
+                return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.searchTools(arg0);
+            return from_candid_vec_n3(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async submitTool(arg0: NewToolInput): Promise<bigint> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.submitTool(to_candid_NewToolInput_n9(this._uploadFile, this._downloadFile, arg0));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.getMostUpvotedTools();
-            return result;
-        }
-    }
-    async getToolById(arg0: bigint): Promise<Tool | null> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getToolById(arg0);
-                return from_candid_opt_n1(this._uploadFile, this._downloadFile, result);
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getToolById(arg0);
-            return from_candid_opt_n1(this._uploadFile, this._downloadFile, result);
-        }
-    }
-    async getToolsByCategory(arg0: string): Promise<Array<Tool>> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getToolsByCategory(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getToolsByCategory(arg0);
-            return result;
-        }
-    }
-    async getTotalToolCount(): Promise<bigint> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getTotalToolCount();
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getTotalToolCount();
-            return result;
-        }
-    }
-    async initialize(): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.initialize();
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.initialize();
-            return result;
-        }
-    }
-    async listAllTools(arg0: string | null, arg1: string | null): Promise<SearchResult> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.listAllTools(to_candid_opt_n2(this._uploadFile, this._downloadFile, arg0), to_candid_opt_n2(this._uploadFile, this._downloadFile, arg1));
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.listAllTools(to_candid_opt_n2(this._uploadFile, this._downloadFile, arg0), to_candid_opt_n2(this._uploadFile, this._downloadFile, arg1));
+            const result = await this.actor.submitTool(to_candid_NewToolInput_n9(this._uploadFile, this._downloadFile, arg0));
             return result;
         }
     }
@@ -262,11 +242,128 @@ export class Backend implements backendInterface {
         }
     }
 }
-function from_candid_opt_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Tool]): Tool | null {
-    return value.length === 0 ? null : value[0];
+function from_candid_Category_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Category): Category {
+    return from_candid_variant_n7(_uploadFile, _downloadFile, value);
 }
-function to_candid_opt_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: string | null): [] | [string] {
-    return value === null ? candid_none() : candid_some(value);
+function from_candid_Tool_n4(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Tool): Tool {
+    return from_candid_record_n5(_uploadFile, _downloadFile, value);
+}
+function from_candid_opt_n8(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_Tool]): Tool | null {
+    return value.length === 0 ? null : from_candid_Tool_n4(_uploadFile, _downloadFile, value[0]);
+}
+function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    id: bigint;
+    url: string;
+    upvotes: bigint;
+    name: string;
+    submittedAt: bigint;
+    description: string;
+    logoUrl: string;
+    category: _Category;
+}): {
+    id: bigint;
+    url: string;
+    upvotes: bigint;
+    name: string;
+    submittedAt: bigint;
+    description: string;
+    logoUrl: string;
+    category: Category;
+} {
+    return {
+        id: value.id,
+        url: value.url,
+        upvotes: value.upvotes,
+        name: value.name,
+        submittedAt: value.submittedAt,
+        description: value.description,
+        logoUrl: value.logoUrl,
+        category: from_candid_Category_n6(_uploadFile, _downloadFile, value.category)
+    };
+}
+function from_candid_variant_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    Productivity: null;
+} | {
+    Research: null;
+} | {
+    Code: null;
+} | {
+    ImageGeneration: null;
+} | {
+    Writing: null;
+} | {
+    Audio: null;
+} | {
+    Other: null;
+} | {
+    Video: null;
+}): Category {
+    return "Productivity" in value ? Category.Productivity : "Research" in value ? Category.Research : "Code" in value ? Category.Code : "ImageGeneration" in value ? Category.ImageGeneration : "Writing" in value ? Category.Writing : "Audio" in value ? Category.Audio : "Other" in value ? Category.Other : "Video" in value ? Category.Video : value;
+}
+function from_candid_vec_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Tool>): Array<Tool> {
+    return value.map((x)=>from_candid_Tool_n4(_uploadFile, _downloadFile, x));
+}
+function to_candid_Category_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Category): _Category {
+    return to_candid_variant_n2(_uploadFile, _downloadFile, value);
+}
+function to_candid_NewToolInput_n9(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: NewToolInput): _NewToolInput {
+    return to_candid_record_n10(_uploadFile, _downloadFile, value);
+}
+function to_candid_record_n10(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    url: string;
+    name: string;
+    description: string;
+    logoUrl: string;
+    category: Category;
+}): {
+    url: string;
+    name: string;
+    description: string;
+    logoUrl: string;
+    category: _Category;
+} {
+    return {
+        url: value.url,
+        name: value.name,
+        description: value.description,
+        logoUrl: value.logoUrl,
+        category: to_candid_Category_n1(_uploadFile, _downloadFile, value.category)
+    };
+}
+function to_candid_variant_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Category): {
+    Productivity: null;
+} | {
+    Research: null;
+} | {
+    Code: null;
+} | {
+    ImageGeneration: null;
+} | {
+    Writing: null;
+} | {
+    Audio: null;
+} | {
+    Other: null;
+} | {
+    Video: null;
+} {
+    return value == Category.Productivity ? {
+        Productivity: null
+    } : value == Category.Research ? {
+        Research: null
+    } : value == Category.Code ? {
+        Code: null
+    } : value == Category.ImageGeneration ? {
+        ImageGeneration: null
+    } : value == Category.Writing ? {
+        Writing: null
+    } : value == Category.Audio ? {
+        Audio: null
+    } : value == Category.Other ? {
+        Other: null
+    } : value == Category.Video ? {
+        Video: null
+    } : value;
 }
 export interface CreateActorOptions {
     agent?: Agent;

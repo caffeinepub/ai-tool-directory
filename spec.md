@@ -6,25 +6,24 @@ New project. No existing code.
 ## Requested Changes (Diff)
 
 ### Add
-- A browsable directory of AI tools with name, description, category, tags, website URL, and pricing model
-- Category filtering (e.g. Writing, Image Generation, Code, Video, Audio, Productivity, Research, etc.)
-- Search by tool name or description
-- Tool detail view with full info
-- Admin ability to submit/add new tools
-- Upvote/like system per tool
-- Featured/trending tools section on the homepage
+- Backend: Store AI tools with fields: id, name, description, category, url, logoUrl, upvotes, submittedAt
+- Backend: Seed 12+ AI tools across categories (Writing, Code, Image Generation, Productivity, Research, Audio, Video)
+- Backend: APIs for listing tools, searching by keyword, filtering by category, upvoting a tool, submitting a new tool
+- Frontend: Homepage with hero section, search bar, and category filter tabs
+- Frontend: Tool cards showing logo, name, description, category badge, upvote count and button, and link to tool
+- Frontend: Featured tools section (top upvoted)
+- Frontend: Submit tool modal/form with fields for name, description, URL, category, logo URL
+- Frontend: Tool detail modal with full info and visit link
+- Frontend: Empty state for no search results
 
 ### Modify
-N/A
+- N/A (new project)
 
 ### Remove
-N/A
+- N/A (new project)
 
 ## Implementation Plan
-- Backend: Store AI tools with fields: id, name, description, longDescription, category, tags, websiteUrl, pricingModel (Free/Freemium/Paid), logoUrl, upvotes, featured, dateAdded
-- Backend: CRUD for tools — add, list (with optional category filter and search query), get by id, upvote
-- Backend: Seed with sample AI tools across categories
-- Frontend: Homepage with hero, search bar, category filter tabs, featured tools grid, full tools list
-- Frontend: Tool card component showing logo, name, description, category badge, pricing badge, upvote button
-- Frontend: Tool detail modal or page with full info and visit website link
-- Frontend: Submit a tool form (admin-accessible)
+1. Generate Motoko backend with tool data model and CRUD/search/upvote APIs
+2. Build React frontend with search, filters, tool cards, submit form, and detail modal
+3. Pre-seed 12 AI tools across multiple categories
+4. Wire frontend to backend actor APIs

@@ -7,32 +7,40 @@ export interface None {
     __kind__: "None";
 }
 export type Option<T> = Some<T> | None;
-export interface SearchResult {
-    tools: Array<Tool>;
-    totalResults: bigint;
+export interface NewToolInput {
+    url: string;
+    name: string;
+    description: string;
+    logoUrl: string;
+    category: Category;
 }
 export interface Tool {
     id: bigint;
+    url: string;
     upvotes: bigint;
-    featured: boolean;
-    websiteUrl: string;
     name: string;
-    tags: Array<string>;
+    submittedAt: bigint;
     description: string;
-    category: string;
-    pricingModel: string;
-    longDescription: string;
-    dateAdded: bigint;
+    logoUrl: string;
+    category: Category;
+}
+export enum Category {
+    Productivity = "Productivity",
+    Research = "Research",
+    Code = "Code",
+    ImageGeneration = "ImageGeneration",
+    Writing = "Writing",
+    Audio = "Audio",
+    Other = "Other",
+    Video = "Video"
 }
 export interface backendInterface {
-    addTool(name: string, description: string, longDescription: string, category: string, tags: Array<string>, websiteUrl: string, pricingModel: string, featured: boolean): Promise<bigint>;
-    getAllCategories(): Promise<Array<string>>;
+    filterByCategory(category: Category): Promise<Array<Tool>>;
+    getAllTools(): Promise<Array<Tool>>;
+    getCategoryName(category: Category): Promise<string>;
     getFeaturedTools(): Promise<Array<Tool>>;
-    getMostUpvotedTools(): Promise<Array<Tool>>;
-    getToolById(id: bigint): Promise<Tool | null>;
-    getToolsByCategory(category: string): Promise<Array<Tool>>;
-    getTotalToolCount(): Promise<bigint>;
-    initialize(): Promise<void>;
-    listAllTools(searchText: string | null, categoryFilter: string | null): Promise<SearchResult>;
+    getTool(id: bigint): Promise<Tool | null>;
+    searchTools(keyword: string): Promise<Array<Tool>>;
+    submitTool(newTool: NewToolInput): Promise<bigint>;
     upvoteTool(id: bigint): Promise<void>;
 }

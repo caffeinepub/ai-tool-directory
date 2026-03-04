@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowUpIcon, ExternalLinkIcon, StarIcon } from "lucide-react";
+import { ArrowUpIcon, ExternalLinkIcon } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 import { toast } from "sonner";
 import type { Tool } from "../backend.d";
 import { useUpvoteTool } from "../hooks/useQueries";
@@ -13,13 +14,69 @@ interface ToolCardProps {
   index?: number;
 }
 
-export function getPricingClass(pricing: string) {
-  const p = pricing.toLowerCase();
-  if (p === "free") return "badge-free";
-  if (p === "freemium") return "badge-freemium";
-  if (p === "paid") return "badge-paid";
-  return "badge-free";
+const CATEGORY_COLORS: Record<string, string> = {
+  Writing: "text-sky-400 bg-sky-400/15 border-sky-400/25",
+  Code: "text-emerald-400 bg-emerald-400/15 border-emerald-400/25",
+  ImageGeneration: "text-violet-400 bg-violet-400/15 border-violet-400/25",
+  Productivity: "text-amber-400 bg-amber-400/15 border-amber-400/25",
+  Research: "text-rose-400 bg-rose-400/15 border-rose-400/25",
+  Audio: "text-orange-400 bg-orange-400/15 border-orange-400/25",
+  Video: "text-pink-400 bg-pink-400/15 border-pink-400/25",
+  Other: "text-slate-400 bg-slate-400/15 border-slate-400/25",
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  ImageGeneration: "Image Gen",
+};
+
+function LogoAvatar({
+  logoUrl,
+  name,
+  category,
+  size = "md",
+}: {
+  logoUrl: string;
+  name: string;
+  category: string;
+  size?: "sm" | "md" | "lg";
+}) {
+  const [imgError, setImgError] = useState(false);
+  const colorClass = CATEGORY_COLORS[category] ?? CATEGORY_COLORS.Other;
+  const sizeClass =
+    size === "lg"
+      ? "w-14 h-14 text-lg"
+      : size === "sm"
+        ? "w-8 h-8 text-xs"
+        : "w-10 h-10 text-xs";
+
+  if (logoUrl && !imgError) {
+    return (
+      <img
+        src={logoUrl}
+        alt={`${name} logo`}
+        onError={() => setImgError(true)}
+        className={cn(
+          sizeClass,
+          "rounded-md object-contain shrink-0 border border-border/50",
+        )}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        sizeClass,
+        "rounded-md flex items-center justify-center shrink-0 font-display font-bold border",
+        colorClass,
+      )}
+    >
+      {name.slice(0, 2).toUpperCase()}
+    </div>
+  );
 }
+
+export { LogoAvatar };
 
 export function ToolCard({
   tool,
@@ -44,51 +101,58 @@ export function ToolCard({
     });
   };
 
-  const categoryInitial = tool.category.slice(0, 2).toUpperCase();
+  const categoryLabel = CATEGORY_LABELS[tool.category] ?? tool.category;
+  const colorClass = CATEGORY_COLORS[tool.category] ?? CATEGORY_COLORS.Other;
 
   return (
     <motion.button
       type="button"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: index * 0.04, ease: "easeOut" }}
+      transition={{
+        duration: 0.35,
+        delay: Math.min(index * 0.04, 0.4),
+        ease: "easeOut",
+      }}
       className={cn(
         "group relative w-full text-left cursor-pointer rounded-lg border bg-card p-5 flex flex-col gap-3",
         featured ? "featured-card" : "tool-card border-border",
       )}
       onClick={() => onClick(tool)}
       aria-label={`View details for ${tool.name}`}
+      data-ocid={`tools.item.${index + 1}`}
     >
+      <button
+        type="button"
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        onClick={() => onClick(tool)}
+        aria-hidden="true"
+        data-ocid="tool.open_modal_button"
+        tabIndex={-1}
+      />
+
       {/* Header row */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          {/* Category avatar */}
-          <div
-            className={cn(
-              "w-10 h-10 rounded-md flex items-center justify-center shrink-0 font-display font-bold text-xs",
-              featured
-                ? "bg-primary/20 text-primary border border-primary/30"
-                : "bg-accent text-muted-foreground border border-border",
-            )}
-          >
-            {categoryInitial}
-          </div>
+          <LogoAvatar
+            logoUrl={tool.logoUrl}
+            name={tool.name}
+            category={tool.category}
+          />
           <div className="min-w-0">
             <h3 className="font-display font-semibold text-foreground text-sm leading-tight truncate group-hover:text-primary transition-colors">
               {tool.name}
             </h3>
-            <span className="mono text-muted-foreground truncate block mt-0.5">
-              {tool.category}
+            <span
+              className={cn(
+                "mono text-[10px] rounded px-1.5 py-0.5 border inline-block mt-0.5",
+                colorClass,
+              )}
+            >
+              {categoryLabel}
             </span>
           </div>
         </div>
-
-        {featured && (
-          <div className="flex items-center gap-1 badge-featured rounded-full px-2 py-0.5 shrink-0">
-            <StarIcon className="w-3 h-3" />
-            <span className="mono text-[10px] font-semibold">FEATURED</span>
-          </div>
-        )}
       </div>
 
       {/* Description */}
@@ -96,63 +160,34 @@ export function ToolCard({
         {tool.description}
       </p>
 
-      {/* Tags */}
-      {tool.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {tool.tags.slice(0, 3).map((tag) => (
-            <span
-              key={tag}
-              className="mono bg-accent/50 text-muted-foreground rounded px-2 py-0.5 text-[10px] border border-border/50"
-            >
-              {tag}
-            </span>
-          ))}
-          {tool.tags.length > 3 && (
-            <span className="mono text-muted-foreground text-[10px] px-1">
-              +{tool.tags.length - 3}
-            </span>
-          )}
-        </div>
-      )}
-
       {/* Footer row */}
       <div className="flex items-center justify-between mt-auto pt-2 border-t border-border/50">
-        <span
-          className={cn(
-            "mono text-xs rounded-full px-2.5 py-0.5 font-medium",
-            getPricingClass(tool.pricingModel),
-          )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2.5 gap-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+          onClick={handleUpvote}
+          disabled={upvoteMutation.isPending}
+          aria-label={`Upvote ${tool.name}`}
+          data-ocid="tool.upvote_button"
         >
-          {tool.pricingModel}
-        </span>
+          <ArrowUpIcon className="w-3.5 h-3.5" />
+          <span className="mono text-xs font-semibold">
+            {tool.upvotes.toString()}
+          </span>
+        </Button>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 px-2 gap-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-            onClick={handleUpvote}
-            disabled={upvoteMutation.isPending}
-            aria-label={`Upvote ${tool.name}`}
-          >
-            <ArrowUpIcon className="w-3.5 h-3.5" />
-            <span className="mono text-xs font-semibold">
-              {tool.upvotes.toString()}
-            </span>
-          </Button>
-
-          <button
-            type="button"
-            className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
-            onClick={(e) => {
-              e.stopPropagation();
-              window.open(tool.websiteUrl, "_blank", "noopener,noreferrer");
-            }}
-            aria-label={`Open ${tool.name} website`}
-          >
-            <ExternalLinkIcon className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="w-7 h-7 rounded flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
+          onClick={(e) => {
+            e.stopPropagation();
+            window.open(tool.url, "_blank", "noopener,noreferrer");
+          }}
+          aria-label={`Visit ${tool.name}`}
+        >
+          <ExternalLinkIcon className="w-3.5 h-3.5" />
+        </button>
       </div>
     </motion.button>
   );

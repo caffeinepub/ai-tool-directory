@@ -3,95 +3,109 @@ import { Input } from "@/components/ui/input";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import {
-  BrainCircuitIcon,
+  BotIcon,
   PlusIcon,
   SearchIcon,
   SparklesIcon,
-  TrendingUpIcon,
   XIcon,
+  ZapIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useDeferredValue, useState } from "react";
-import type { Tool } from "./backend.d";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { Category, type Tool } from "./backend.d";
 import { SubmitToolModal } from "./components/SubmitToolModal";
 import { ToolCard } from "./components/ToolCard";
-import {
-  FeaturedCardSkeleton,
-  ToolCardSkeleton,
-} from "./components/ToolCardSkeleton";
+import { ToolCardSkeleton } from "./components/ToolCardSkeleton";
 import { ToolDetailModal } from "./components/ToolDetailModal";
 import {
-  useAllCategories,
-  useFeaturedTools,
-  useInitialize,
-  useListAllTools,
-  useTotalToolCount,
+  useAllTools,
+  useFeatureTools,
+  useFilterByCategory,
+  useSearchTools,
 } from "./hooks/useQueries";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  [Category.Writing]: "Writing",
+  [Category.Code]: "Code",
+  [Category.ImageGeneration]: "Image Gen",
+  [Category.Productivity]: "Productivity",
+  [Category.Research]: "Research",
+  [Category.Audio]: "Audio",
+  [Category.Video]: "Video",
+  [Category.Other]: "Other",
+};
+
+const ALL_CATEGORIES = Object.values(Category);
 
 export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
 
   const deferredSearch = useDeferredValue(searchQuery);
+  const isSearching = deferredSearch.trim().length > 0;
+  const isFiltering = !!activeCategory;
+  const isFiltered = isSearching || isFiltering;
 
-  // Initialize once on mount
-  useInitialize();
-
-  const { data: categories, isLoading: categoriesLoading } = useAllCategories();
-  const { data: searchResult, isLoading: toolsLoading } = useListAllTools(
-    deferredSearch || null,
-    activeCategory,
+  const { data: allTools = [], isLoading: allLoading } = useAllTools();
+  const { data: featuredTools = [], isLoading: featuredLoading } =
+    useFeatureTools();
+  const { data: searchResults = [], isLoading: searchLoading } = useSearchTools(
+    deferredSearch.trim(),
   );
-  const { data: featuredTools, isLoading: featuredLoading } =
-    useFeaturedTools();
-  const { data: totalCount } = useTotalToolCount();
+  const { data: categoryResults = [], isLoading: categoryLoading } =
+    useFilterByCategory(activeCategory);
 
-  const tools = searchResult?.tools ?? [];
-  const totalResults = searchResult?.totalResults ?? BigInt(0);
+  const displayTools = useMemo(() => {
+    if (isSearching) return searchResults;
+    if (isFiltering) return categoryResults;
+    return allTools;
+  }, [isSearching, isFiltering, searchResults, categoryResults, allTools]);
+
+  const isLoading = isSearching
+    ? searchLoading
+    : isFiltering
+      ? categoryLoading
+      : allLoading;
+
+  const showFeatured =
+    !isFiltered && (featuredTools.length > 0 || featuredLoading);
 
   const handleToolClick = useCallback((tool: Tool) => {
     setSelectedTool(tool);
     setDetailOpen(true);
   }, []);
 
-  const handleCategorySelect = (cat: string | null) => {
+  const handleCategorySelect = (cat: Category | null) => {
     setActiveCategory(cat);
+    if (cat !== null) setSearchQuery("");
   };
 
-  const clearSearch = () => {
-    setSearchQuery("");
-  };
-
-  const isFiltering = !!deferredSearch || !!activeCategory;
-  const showFeatured = !isFiltering && (featuredTools?.length ?? 0) > 0;
+  const clearSearch = () => setSearchQuery("");
 
   return (
     <div className="min-h-screen flex flex-col">
       {/* ── Header ── */}
       <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-md">
         <div className="container max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          {/* Logo */}
           <a href="/" className="flex items-center gap-2.5 shrink-0 group">
             <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center group-hover:bg-primary/25 transition-colors">
-              <BrainCircuitIcon className="w-4 h-4 text-primary" />
+              <BotIcon className="w-4 h-4 text-primary" />
             </div>
             <span className="font-display font-bold text-lg text-foreground tracking-tight">
               AI<span className="text-primary">Nexus</span>
             </span>
           </a>
 
-          {/* Header actions */}
           <div className="flex items-center gap-2">
-            {totalCount !== undefined && totalCount > BigInt(0) && (
-              <span className="mono text-muted-foreground text-xs hidden sm:block">
-                {totalCount.toString()} tools indexed
-              </span>
-            )}
+            <span className="mono text-muted-foreground text-xs hidden sm:block">
+              {allTools.length > 0 ? `${allTools.length} tools` : ""}
+            </span>
             <Button
               onClick={() => setSubmitOpen(true)}
+              data-ocid="header.submit_button"
               className="bg-primary text-primary-foreground hover:bg-primary/90 font-display font-semibold gap-1.5 glow-cyan-sm text-sm h-9"
             >
               <PlusIcon className="w-4 h-4" />
@@ -105,18 +119,16 @@ export default function App() {
       <main className="flex-1">
         {/* ── Hero Section ── */}
         <section className="relative pt-16 pb-12 overflow-hidden">
-          {/* Decorative glow orb */}
           <div
-            className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full pointer-events-none"
+            className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] rounded-full pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse, oklch(0.78 0.18 195 / 0.08) 0%, transparent 70%)",
-              filter: "blur(40px)",
+                "radial-gradient(ellipse, oklch(0.78 0.18 195 / 0.07) 0%, transparent 70%)",
+              filter: "blur(50px)",
             }}
           />
 
           <div className="container max-w-4xl mx-auto px-4 text-center relative">
-            {/* Tag line */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -127,19 +139,19 @@ export default function App() {
               Discover · Compare · Build with AI
             </motion.div>
 
-            {/* Headline */}
             <motion.h1
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.15 }}
               className="font-display font-bold text-4xl sm:text-5xl lg:text-6xl leading-[1.1] text-balance mb-4"
             >
-              Discover the Best
+              The Best
               <br />
               <span className="text-gradient-hero">AI Tools</span>
+              <br />
+              in One Place
             </motion.h1>
 
-            {/* Sub-headline */}
             <motion.p
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -150,7 +162,6 @@ export default function App() {
               workflow. Find, compare, and integrate with ease.
             </motion.p>
 
-            {/* Search bar */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -161,9 +172,13 @@ export default function App() {
                 <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <Input
                   type="search"
-                  placeholder="Search tools by name or description..."
+                  placeholder="Search AI tools by name or description..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (e.target.value) setActiveCategory(null);
+                  }}
+                  data-ocid="search.search_input"
                   className="pl-10 pr-10 h-12 border-0 bg-transparent text-foreground placeholder:text-muted-foreground focus-visible:ring-0 text-base"
                   aria-label="Search AI tools"
                 />
@@ -189,9 +204,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleCategorySelect(null)}
+                data-ocid="category.tab"
                 className={cn(
                   "mono text-xs rounded-full px-3.5 py-1.5 shrink-0 transition-all border",
-                  activeCategory === null
+                  activeCategory === null && !isSearching
                     ? "bg-primary text-primary-foreground border-primary/50 glow-cyan-sm"
                     : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground bg-transparent",
                 )}
@@ -200,36 +216,25 @@ export default function App() {
                 All Tools
               </button>
 
-              {categoriesLoading
-                ? Array.from({ length: 6 }).map((_, i) => (
-                    <div
-                      key={`skel-cat-${
-                        // biome-ignore lint/suspicious/noArrayIndexKey: skeleton placeholders
-                        i
-                      }`}
-                      className="h-6 w-20 rounded-full bg-accent/40 animate-pulse shrink-0"
-                    />
-                  ))
-                : categories?.map((cat) => (
-                    <button
-                      type="button"
-                      key={cat}
-                      onClick={() =>
-                        handleCategorySelect(
-                          activeCategory === cat ? null : cat,
-                        )
-                      }
-                      className={cn(
-                        "mono text-xs rounded-full px-3.5 py-1.5 shrink-0 transition-all border whitespace-nowrap",
-                        activeCategory === cat
-                          ? "bg-primary text-primary-foreground border-primary/50 glow-cyan-sm"
-                          : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground bg-transparent",
-                      )}
-                      aria-pressed={activeCategory === cat}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+              {ALL_CATEGORIES.map((cat) => (
+                <button
+                  type="button"
+                  key={cat}
+                  onClick={() =>
+                    handleCategorySelect(activeCategory === cat ? null : cat)
+                  }
+                  data-ocid="category.tab"
+                  className={cn(
+                    "mono text-xs rounded-full px-3.5 py-1.5 shrink-0 transition-all border whitespace-nowrap",
+                    activeCategory === cat
+                      ? "bg-primary text-primary-foreground border-primary/50 glow-cyan-sm"
+                      : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground bg-transparent",
+                  )}
+                  aria-pressed={activeCategory === cat}
+                >
+                  {CATEGORY_LABELS[cat] ?? cat}
+                </button>
+              ))}
             </div>
           </div>
         </section>
@@ -239,14 +244,16 @@ export default function App() {
           <AnimatePresence>
             {showFeatured && (
               <motion.section
+                key="featured"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.4 }}
+                data-ocid="featured.section"
               >
                 <div className="flex items-center gap-3 mb-5">
                   <div className="flex items-center gap-2">
-                    <SparklesIcon className="w-4 h-4 text-primary" />
+                    <ZapIcon className="w-4 h-4 text-primary" />
                     <h2 className="font-display font-bold text-lg text-foreground">
                       Featured Tools
                     </h2>
@@ -257,22 +264,25 @@ export default function App() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {featuredLoading
                     ? Array.from({ length: 3 }).map((_, i) => (
-                        <FeaturedCardSkeleton
-                          key={`skel-feat-${
+                        <ToolCardSkeleton
+                          key={`feat-skel-${
                             // biome-ignore lint/suspicious/noArrayIndexKey: skeleton placeholders
                             i
                           }`}
+                          featured
                         />
                       ))
-                    : featuredTools?.map((tool, i) => (
-                        <ToolCard
-                          key={tool.id.toString()}
-                          tool={tool}
-                          onClick={handleToolClick}
-                          featured
-                          index={i}
-                        />
-                      ))}
+                    : featuredTools
+                        .slice(0, 6)
+                        .map((tool, i) => (
+                          <ToolCard
+                            key={tool.id.toString()}
+                            tool={tool}
+                            onClick={handleToolClick}
+                            featured
+                            index={i}
+                          />
+                        ))}
                 </div>
               </motion.section>
             )}
@@ -282,36 +292,36 @@ export default function App() {
           <section>
             <div className="flex items-center gap-3 mb-5">
               <div className="flex items-center gap-2">
-                <TrendingUpIcon className="w-4 h-4 text-muted-foreground" />
+                <SparklesIcon className="w-4 h-4 text-muted-foreground" />
                 <h2 className="font-display font-bold text-lg text-foreground">
-                  {activeCategory ? activeCategory : "All Tools"}
+                  {activeCategory
+                    ? (CATEGORY_LABELS[activeCategory] ?? activeCategory)
+                    : isSearching
+                      ? "Search Results"
+                      : "All Tools"}
                 </h2>
-                {!toolsLoading && (
+                {!isLoading && (
                   <span className="mono text-xs text-muted-foreground bg-accent/60 border border-border rounded-full px-2 py-0.5">
-                    {totalResults.toString()}
+                    {displayTools.length}
                   </span>
                 )}
               </div>
               <div className="h-px flex-1 bg-border/60" />
             </div>
 
-            {/* Search hint */}
             {deferredSearch && (
               <p className="text-muted-foreground text-sm mb-4 mono">
                 Results for{" "}
                 <span className="text-primary">"{deferredSearch}"</span>
-                {activeCategory && (
-                  <>
-                    {" "}
-                    in <span className="text-primary">{activeCategory}</span>
-                  </>
-                )}
               </p>
             )}
 
             {/* Grid */}
-            {toolsLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {isLoading ? (
+              <div
+                data-ocid="tools.list"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+              >
                 {Array.from({ length: 8 }).map((_, i) => (
                   <ToolCardSkeleton
                     key={`skel-tool-${
@@ -321,9 +331,12 @@ export default function App() {
                   />
                 ))}
               </div>
-            ) : tools.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {tools.map((tool, i) => (
+            ) : displayTools.length > 0 ? (
+              <div
+                data-ocid="tools.list"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+              >
+                {displayTools.map((tool, i) => (
                   <ToolCard
                     key={tool.id.toString()}
                     tool={tool}
@@ -336,6 +349,7 @@ export default function App() {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
+                data-ocid="tools.empty_state"
                 className="py-20 text-center space-y-4"
               >
                 <div className="w-16 h-16 rounded-2xl bg-accent/50 border border-border flex items-center justify-center mx-auto">
@@ -372,7 +386,7 @@ export default function App() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 rounded-md bg-primary/15 border border-primary/30 flex items-center justify-center">
-                <BrainCircuitIcon className="w-3 h-3 text-primary" />
+                <BotIcon className="w-3 h-3 text-primary" />
               </div>
               <span className="font-display font-bold text-sm text-foreground">
                 AI<span className="text-primary">Nexus</span>

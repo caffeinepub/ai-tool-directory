@@ -1,26 +1,26 @@
+import List "mo:core/List";
 import Map "mo:core/Map";
+import Array "mo:core/Array";
 import Nat "mo:core/Nat";
 import Iter "mo:core/Iter";
-import Text "mo:core/Text";
-import Time "mo:core/Time";
-import List "mo:core/List";
-import Order "mo:core/Order";
-import Array "mo:core/Array";
 import Runtime "mo:core/Runtime";
+import Text "mo:core/Text";
+import Order "mo:core/Order";
+import Int "mo:core/Int";
+import Time "mo:core/Time";
+import Migration "migration";
 
+(with migration = Migration.run)
 actor {
   type Tool = {
     id : Nat;
     name : Text;
     description : Text;
-    longDescription : Text;
-    category : Text;
-    tags : [Text];
-    websiteUrl : Text;
-    pricingModel : Text;
+    category : Category;
+    url : Text;
+    logoUrl : Text;
     upvotes : Nat;
-    featured : Bool;
-    dateAdded : Int;
+    submittedAt : Int;
   };
 
   module Tool {
@@ -29,297 +29,309 @@ actor {
     };
   };
 
-  type SearchResult = {
-    tools : [Tool];
-    totalResults : Nat;
+  type Category = {
+    #Writing;
+    #Code;
+    #ImageGeneration;
+    #Productivity;
+    #Research;
+    #Audio;
+    #Video;
+    #Other;
+  };
+
+  // To sort #featured tools to top
+  func compareToolsByFeatured(tool1 : Tool, tool2 : Tool) : Order.Order {
+    switch (tool1.category, tool2.category) {
+      case (#Other, _) { #greater };
+      case (_, #Other) { #less };
+      case (_, _) { #equal };
+    };
+  };
+
+  public type NewToolInput = {
+    name : Text;
+    description : Text;
+    category : Category;
+    url : Text;
+    logoUrl : Text;
   };
 
   let tools = Map.empty<Nat, Tool>();
-  var currentId = 0;
+  var lastId = 12;
 
-  // Initialize with sample tools
-  public shared ({ caller }) func initialize() : async () {
+  func seedTools() {
+    let now = Time.now();
+
+    // Check if tools are already seeded
     if (tools.isEmpty()) {
-      let sampleTools = [
+      // Writing tools
+      tools.add(
+        1,
         {
           id = 1;
-          name = "Writesonic";
-          description = "AI writing assistant for blogs, ads, emails";
-          longDescription = "Writesonic leverages advanced AI to help you craft compelling blog posts, ads, product descriptions, and emails in minutes. Its intuitive interface and SEO optimization tools make it perfect for content marketers and businesses looking to scale their content production.";
-          category = "Writing";
-          tags = [ "copywriting", "ads", "emails" ];
-          websiteUrl = "https://writesonic.com";
-          pricingModel = "Free & Paid";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
+          name = "ChatGPT";
+          description = "AI chatbot for writing & communication";
+          category = #Writing;
+          url = "https://chat.openai.com";
+          logoUrl = "https://seeklogo.com/images/C/chatgpt-logo-02AFA704B5-seeklogo.com.png";
+          upvotes = 120;
+          submittedAt = now;
         },
+      );
+      tools.add(
+        2,
         {
           id = 2;
-          name = "Midjourney";
-          description = "AI image generation with text prompts";
-          longDescription = "Midjourney transforms your written descriptions into stunning visuals using advanced AI algorithms. Simply provide a text prompt, and Midjourney will generate unique images, perfect for creative projects, marketing materials, and inspiration.";
-          category = "Image Generation";
-          tags = [ "art", "images", "prompts" ];
-          websiteUrl = "https://midjourney.com";
-          pricingModel = "Paid";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
-        },
-        {
-          id = 3;
-          name = "GitHub Copilot";
-          description = "AI code completion tool for developers";
-          longDescription = "GitHub Copilot acts as your AI pair programmer, providing intelligent code suggestions as you type. It supports multiple programming languages and frameworks, helping you write code faster, reduce errors, and learn new techniques.";
-          category = "Code";
-          tags = [ "programming", "IDE", "developer" ];
-          websiteUrl = "https://github.com/features/copilot";
-          pricingModel = "Paid";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
-        },
-        {
-          id = 4;
-          name = "Otter.ai";
-          description = "Automatic meeting transcription & notes";
-          longDescription = "Otter.ai uses advanced speech recognition to transcribe meetings, interviews, and lectures in real-time. Its smart features allow you to search, highlight, and organize important information, making collaboration and knowledge sharing easier than ever.";
-          category = "Productivity";
-          tags = [ "transcription", "meetings", "notes" ];
-          websiteUrl = "https://otter.ai";
-          pricingModel = "Free & Paid";
-          upvotes = 0;
-          featured = false;
-          dateAdded = Time.now();
-        },
-        {
-          id = 5;
-          name = "ChatGPT";
-          description = "Conversational AI chatbot";
-          longDescription = "ChatGPT leverages advanced natural language processing to engage in dynamic conversations. Whether you need help with information, task automation, or creative writing, ChatGPT adapts to your needs in real-time.";
-          category = "Writing";
-          tags = [ "chatbot", "assistant", "Q&A" ];
-          websiteUrl = "https://chat.openai.com";
-          pricingModel = "Free & Paid";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
-        },
-        {
-          id = 6;
-          name = "Grammarly";
-          description = "AI-powered writing assistant";
-          longDescription = "Grammarly helps you write mistake-free and impactful communications. It offers advanced grammar, punctuation, and style checks, as well as suggestions for clarity and conciseness, ensuring professional quality content every time.";
-          category = "Writing";
-          tags = [ "grammar", "spelling", "proofreading" ];
-          websiteUrl = "https://grammarly.com";
-          pricingModel = "Free & Paid";
-          upvotes = 0;
-          featured = false;
-          dateAdded = Time.now();
-        },
-        {
-          id = 7;
-          name = "DALL-E 2";
-          description = "Text-to-image AI generator";
-          longDescription = "DALL-E 2 brings your imagination to life by generating unique images based on your text prompts. From realistic photos to abstract art, DALL-E 2 pushes the boundaries of visual creativity and design.";
-          category = "Image Generation";
-          tags = [ "art", "images", "visual" ];
-          websiteUrl = "https://openai.com/dall-e-2";
-          pricingModel = "Paid";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
-        },
-        {
-          id = 8;
-          name = "Notion AI";
-          description = "AI-powered productivity workspace";
-          longDescription = "Notion AI combines documents, tasks, wikis, and databases in one collaborative workspace. Its intelligence features streamline note-taking, project management, and knowledge organization for individuals and teams.";
-          category = "Productivity";
-          tags = [ "workflow", "notes", "tasks" ];
-          websiteUrl = "https://notion.so/ai";
-          pricingModel = "Free & Paid";
-          upvotes = 0;
-          featured = false;
-          dateAdded = Time.now();
-        },
-        {
-          id = 9;
-          name = "Perplexity AI";
-          description = "AI research assistant for complex queries";
-          longDescription = "Perplexity AI utilizes large language models to provide accurate and contextually relevant answers to complex questions. It's an invaluable tool for researchers, students, and professionals seeking deep insights and reliable information.";
-          category = "Research";
-          tags = [ "search", "assistant", "answers" ];
-          websiteUrl = "https://perplexity.ai";
-          pricingModel = "Free";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
-        },
-        {
-          id = 10;
           name = "Jasper";
           description = "AI writing assistant for businesses";
-          longDescription = "Jasper helps businesses generate high-quality marketing content, blog posts, and product descriptions using advanced AI. It optimizes for SEO and brand voice, enabling teams to scale content production efficiently.";
-          category = "Writing";
-          tags = [ "copywriting", "marketing", "SEO" ];
-          websiteUrl = "https://jasper.ai";
-          pricingModel = "Paid";
-          upvotes = 0;
-          featured = true;
-          dateAdded = Time.now();
+          category = #Writing;
+          url = "https://jasper.ai";
+          logoUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Jasper_%28app%29_logo.svg/800px-Jasper_%28app%29_logo.svg.png";
+          upvotes = 80;
+          submittedAt = now;
         },
+      );
+      tools.add(
+        3,
+        {
+          id = 3;
+          name = "Copy.ai";
+          description = "AI-powered content & copywriting";
+          category = #Writing;
+          url = "https://copy.ai";
+          logoUrl = "https://cdn.brandfetch.io/api/v2/brands/icons?id=MH4jSZjkO2&id_type=text&format=svg";
+          upvotes = 60;
+          submittedAt = now;
+        },
+      );
+
+      // Code tools
+      tools.add(
+        4,
+        {
+          id = 4;
+          name = "GitHub Copilot";
+          description = "AI code completion tool";
+          category = #Code;
+          url = "https://github.com/features/copilot";
+          logoUrl = "https://github.githubassets.com/images/modules/site/home-copilot-logo.svg";
+          upvotes = 110;
+          submittedAt = now;
+        },
+      );
+      tools.add(
+        5,
+        {
+          id = 5;
+          name = "Cursor";
+          description = "AI-powered code search & navigation";
+          category = #Code;
+          url = "https://cursor.so";
+          logoUrl = "https://welcome.cursor.so/og.png";
+          upvotes = 75;
+          submittedAt = now;
+        },
+      );
+      tools.add(
+        6,
+        {
+          id = 6;
+          name = "Tabnine";
+          description = "AI code completion for developers";
+          category = #Code;
+          url = "https://tabnine.com";
+          logoUrl = "https://www.tabnine.com/images/tabnine-logo-material.png";
+          upvotes = 55;
+          submittedAt = now;
+        },
+      );
+
+      // Image Generation tools
+      tools.add(
+        7,
+        {
+          id = 7;
+          name = "Midjourney";
+          description = "AI-generated images from text prompts";
+          category = #ImageGeneration;
+          url = "https://midjourney.com";
+          logoUrl = "https://pbs.twimg.com/profile_images/1534526700524460032/-_SivoHZ_400x400.jpg";
+          upvotes = 130;
+          submittedAt = now;
+        },
+      );
+      tools.add(
+        8,
+        {
+          id = 8;
+          name = "DALL-E 3";
+          description = "OpenAI text-to-image generator";
+          category = #ImageGeneration;
+          url = "https://labs.openai.com";
+          logoUrl = "https://upload.wikimedia.org/wikipedia/commons/f/fe/DALL%C2%B7E_logo.svg";
+          upvotes = 110;
+          submittedAt = now;
+        },
+      );
+      tools.add(
+        9,
+        {
+          id = 9;
+          name = "Stable Diffusion";
+          description = "Open source image generation model";
+          category = #ImageGeneration;
+          url = "https://stability.ai/stable-diffusion";
+          logoUrl = "https://huggingface.co/datasets/huggingface/brand-assets/resolve/main/stable-diffusion/icon.png";
+          upvotes = 95;
+          submittedAt = now;
+        },
+      );
+
+      // Productivity tools
+      tools.add(
+        10,
+        {
+          id = 10;
+          name = "Notion AI";
+          description = "AI-enhanced workspace & productivity";
+          category = #Productivity;
+          url = "https://notion.so/ai";
+          logoUrl = "https://static-00.iconduck.com/assets.00/notion-icon-512x512-4j348ly3.png";
+          upvotes = 70;
+          submittedAt = now;
+        },
+      );
+      tools.add(
+        11,
         {
           id = 11;
-          name = "Stable Diffusion";
-          description = "Open source AI image generator";
-          longDescription = "Stable Diffusion is a powerful open-source tool for generating images and art from text prompts. Developers can customize and fine-tune the models for specific use cases in creative and commercial projects.";
-          category = "Image Generation";
-          tags = [ "art", "open-source", "customization" ];
-          websiteUrl = "https://stability.ai";
-          pricingModel = "Free";
-          upvotes = 0;
-          featured = false;
-          dateAdded = Time.now();
+          name = "Otter.ai";
+          description = "AI-powered meeting transcription tool";
+          category = #Productivity;
+          url = "https://otter.ai";
+          logoUrl = "https://global-uploads.webflow.com/63fe82b2ed3cea5ebb2af5c3/63fe82b2ed3cea6f212af6ee_otter_ai_logo_blue.png";
+          upvotes = 50;
+          submittedAt = now;
         },
+      );
+
+      // Research tool
+      tools.add(
+        12,
         {
           id = 12;
-          name = "Fathom";
-          description = "AI meeting recorder and summarizer";
-          longDescription = "Fathom records, transcribes, and summarizes meetings automatically. Its features include automatic action item tracking, speaker identification, and seamless integration with popular productivity tools.";
-          category = "Productivity";
-          tags = [ "meetings", "transcription", "summary" ];
-          websiteUrl = "https://fathom.video";
-          pricingModel = "Free & Paid";
-          upvotes = 0;
-          featured = false;
-          dateAdded = Time.now();
+          name = "Perplexity AI";
+          description = "AI research assistant for knowledge search";
+          category = #Research;
+          url = "https://perplexity.ai";
+          logoUrl = "https://static-00.iconduck.com/assets.00/omega-symbol-icon-256x256-rjhhjnyz.png";
+          upvotes = 65;
+          submittedAt = now;
         },
-      ];
-
-      for (tool in sampleTools.values()) {
-        tools.add(tool.id, tool);
-      };
-      currentId := 13;
+      );
     };
   };
 
-  public shared ({ caller }) func addTool(name : Text, description : Text, longDescription : Text, category : Text, tags : [Text], websiteUrl : Text, pricingModel : Text, featured : Bool) : async Nat {
+  public shared ({ caller }) func submitTool(newTool : NewToolInput) : async Nat {
+    seedTools();
+
     let tool : Tool = {
-      id = currentId;
-      name;
-      description;
-      longDescription;
-      category;
-      tags;
-      websiteUrl;
-      pricingModel;
+      id = lastId + 1;
+      name = newTool.name;
+      description = newTool.description;
+      category = newTool.category;
+      url = newTool.url;
+      logoUrl = newTool.logoUrl;
       upvotes = 0;
-      featured;
-      dateAdded = Time.now();
+      submittedAt = Time.now();
     };
-    tools.add(currentId, tool);
-    currentId += 1;
-    currentId - 1;
-  };
+    tools.add(tool.id, tool);
 
-  public query ({ caller }) func getToolById(id : Nat) : async ?Tool {
-    tools.get(id);
+    lastId += 1;
+    lastId;
   };
 
   public shared ({ caller }) func upvoteTool(id : Nat) : async () {
     switch (tools.get(id)) {
-      case (null) { Runtime.trap("Tool not found!") };
+      case (null) { Runtime.trap("Tool with id " # id.toText() # " not found!") };
       case (?tool) {
-        let updatedTool : Tool = {
-          id = tool.id;
-          name = tool.name;
-          description = tool.description;
-          longDescription = tool.longDescription;
-          category = tool.category;
-          tags = tool.tags;
-          websiteUrl = tool.websiteUrl;
-          pricingModel = tool.pricingModel;
-          upvotes = tool.upvotes + 1 : Nat;
-          featured = tool.featured;
-          dateAdded = tool.dateAdded;
+        let updatedTool = {
+          tool with upvotes = tool.upvotes + 1;
         };
         tools.add(id, updatedTool);
       };
     };
   };
 
-  public query ({ caller }) func listAllTools(searchText : ?Text, categoryFilter : ?Text) : async SearchResult {
-    let filteredToolsList = List.empty<Tool>();
+  public query ({ caller }) func getAllTools() : async [Tool] {
+    seedTools();
+    let sorted = tools.values().toArray().sort(Tool.compareByUpvotes);
+    sorted;
+  };
 
+  public query ({ caller }) func getTool(id : Nat) : async ?Tool {
+    seedTools();
+    tools.get(id);
+  };
+
+  public query ({ caller }) func searchTools(keyword : Text) : async [Tool] {
+    seedTools();
+
+    let cleaned = keyword.toLower().trim(#char (Char.fromNat32(32)));
+    if (cleaned.size() == 0) {
+      return [];
+    };
+
+    let resultList = List.empty<Tool>();
     for ((_, tool) in tools.entries()) {
-      var matches = true;
+      let nameMatch = tool.name.toLower().contains(#text cleaned);
+      let descMatch = tool.description.toLower().contains(#text cleaned);
 
-      switch (searchText) {
-        case (?text) {
-          let lcName = tool.name.toLower();
-          let lcDesc = tool.description.toLower();
-          let lcSearch = text.toLower();
-          if (not (lcName.contains(#text lcSearch) or lcDesc.contains(#text lcSearch))) {
-            matches := false;
-          };
-        };
-        case (null) {};
-      };
-
-      switch (categoryFilter) {
-        case (?category) {
-          if (tool.category != category) { matches := false };
-        };
-        case (null) {};
-      };
-
-      if (matches) {
-        filteredToolsList.add(tool);
+      if (nameMatch or descMatch) {
+        resultList.add(tool);
       };
     };
 
-    let filteredToolsArray = filteredToolsList.toArray();
-
-    {
-      tools = filteredToolsArray;
-      totalResults = filteredToolsArray.size();
-    };
+    let results = resultList.toArray();
+    results.sort(Tool.compareByUpvotes);
   };
 
-  public query ({ caller }) func getAllCategories() : async [Text] {
-    let categoriesSet = Map.empty<Text, ()>();
+  public query ({ caller }) func filterByCategory(category : Category) : async [Tool] {
+    seedTools();
 
-    for ((_, tool) in tools.entries()) {
-      categoriesSet.add(tool.category, ());
-    };
-
-    let categoriesList = List.empty<Text>();
-    for ((category, _) in categoriesSet.entries()) {
-      categoriesList.add(category);
-    };
-
-    categoriesList.toArray();
-  };
-
-  public query ({ caller }) func getFeaturedTools() : async [Tool] {
-    tools.values().toArray().filter(func(tool) { tool.featured });
-  };
-
-  public query ({ caller }) func getMostUpvotedTools() : async [Tool] {
-    tools.values().toArray().sort(Tool.compareByUpvotes);
-  };
-
-  public query ({ caller }) func getTotalToolCount() : async Nat {
-    tools.size();
-  };
-
-  public query ({ caller }) func getToolsByCategory(category : Text) : async [Tool] {
     let filtered = tools.values().toArray().filter(
       func(tool) { tool.category == category }
     );
-    filtered;
+
+    filtered.sort(Tool.compareByUpvotes);
+  };
+
+  public query ({ caller }) func getFeaturedTools() : async [Tool] {
+    seedTools();
+
+    let filteredArray = tools.values().toArray().filter(
+      func(tool) {
+        switch (tool.category) {
+          case (#Other) { false };
+          case (_) { true };
+        };
+      }
+    );
+
+    filteredArray.sort(Tool.compareByUpvotes);
+  };
+
+  public query ({ caller }) func getCategoryName(category : Category) : async Text {
+    switch (category) {
+      case (#Writing) { "Writing" };
+      case (#Code) { "Code" };
+      case (#ImageGeneration) { "Image Generation" };
+      case (#Productivity) { "Productivity" };
+      case (#Research) { "Research" };
+      case (#Audio) { "Audio" };
+      case (#Video) { "Video" };
+      case (#Other) { "Other" };
+    };
   };
 };

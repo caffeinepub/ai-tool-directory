@@ -10,33 +10,39 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
-export interface SearchResult { 'tools' : Array<Tool>, 'totalResults' : bigint }
+export type Category = { 'Productivity' : null } |
+  { 'Research' : null } |
+  { 'Code' : null } |
+  { 'ImageGeneration' : null } |
+  { 'Writing' : null } |
+  { 'Audio' : null } |
+  { 'Other' : null } |
+  { 'Video' : null };
+export interface NewToolInput {
+  'url' : string,
+  'name' : string,
+  'description' : string,
+  'logoUrl' : string,
+  'category' : Category,
+}
 export interface Tool {
   'id' : bigint,
+  'url' : string,
   'upvotes' : bigint,
-  'featured' : boolean,
-  'websiteUrl' : string,
   'name' : string,
-  'tags' : Array<string>,
+  'submittedAt' : bigint,
   'description' : string,
-  'category' : string,
-  'pricingModel' : string,
-  'longDescription' : string,
-  'dateAdded' : bigint,
+  'logoUrl' : string,
+  'category' : Category,
 }
 export interface _SERVICE {
-  'addTool' : ActorMethod<
-    [string, string, string, string, Array<string>, string, string, boolean],
-    bigint
-  >,
-  'getAllCategories' : ActorMethod<[], Array<string>>,
+  'filterByCategory' : ActorMethod<[Category], Array<Tool>>,
+  'getAllTools' : ActorMethod<[], Array<Tool>>,
+  'getCategoryName' : ActorMethod<[Category], string>,
   'getFeaturedTools' : ActorMethod<[], Array<Tool>>,
-  'getMostUpvotedTools' : ActorMethod<[], Array<Tool>>,
-  'getToolById' : ActorMethod<[bigint], [] | [Tool]>,
-  'getToolsByCategory' : ActorMethod<[string], Array<Tool>>,
-  'getTotalToolCount' : ActorMethod<[], bigint>,
-  'initialize' : ActorMethod<[], undefined>,
-  'listAllTools' : ActorMethod<[[] | [string], [] | [string]], SearchResult>,
+  'getTool' : ActorMethod<[bigint], [] | [Tool]>,
+  'searchTools' : ActorMethod<[string], Array<Tool>>,
+  'submitTool' : ActorMethod<[NewToolInput], bigint>,
   'upvoteTool' : ActorMethod<[bigint], undefined>,
 }
 export declare const idlService: IDL.ServiceClass;

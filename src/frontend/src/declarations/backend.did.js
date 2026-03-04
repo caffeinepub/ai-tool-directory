@@ -8,102 +8,84 @@
 
 import { IDL } from '@icp-sdk/core/candid';
 
+export const Category = IDL.Variant({
+  'Productivity' : IDL.Null,
+  'Research' : IDL.Null,
+  'Code' : IDL.Null,
+  'ImageGeneration' : IDL.Null,
+  'Writing' : IDL.Null,
+  'Audio' : IDL.Null,
+  'Other' : IDL.Null,
+  'Video' : IDL.Null,
+});
 export const Tool = IDL.Record({
   'id' : IDL.Nat,
+  'url' : IDL.Text,
   'upvotes' : IDL.Nat,
-  'featured' : IDL.Bool,
-  'websiteUrl' : IDL.Text,
   'name' : IDL.Text,
-  'tags' : IDL.Vec(IDL.Text),
+  'submittedAt' : IDL.Int,
   'description' : IDL.Text,
-  'category' : IDL.Text,
-  'pricingModel' : IDL.Text,
-  'longDescription' : IDL.Text,
-  'dateAdded' : IDL.Int,
+  'logoUrl' : IDL.Text,
+  'category' : Category,
 });
-export const SearchResult = IDL.Record({
-  'tools' : IDL.Vec(Tool),
-  'totalResults' : IDL.Nat,
+export const NewToolInput = IDL.Record({
+  'url' : IDL.Text,
+  'name' : IDL.Text,
+  'description' : IDL.Text,
+  'logoUrl' : IDL.Text,
+  'category' : Category,
 });
 
 export const idlService = IDL.Service({
-  'addTool' : IDL.Func(
-      [
-        IDL.Text,
-        IDL.Text,
-        IDL.Text,
-        IDL.Text,
-        IDL.Vec(IDL.Text),
-        IDL.Text,
-        IDL.Text,
-        IDL.Bool,
-      ],
-      [IDL.Nat],
-      [],
-    ),
-  'getAllCategories' : IDL.Func([], [IDL.Vec(IDL.Text)], ['query']),
+  'filterByCategory' : IDL.Func([Category], [IDL.Vec(Tool)], ['query']),
+  'getAllTools' : IDL.Func([], [IDL.Vec(Tool)], ['query']),
+  'getCategoryName' : IDL.Func([Category], [IDL.Text], ['query']),
   'getFeaturedTools' : IDL.Func([], [IDL.Vec(Tool)], ['query']),
-  'getMostUpvotedTools' : IDL.Func([], [IDL.Vec(Tool)], ['query']),
-  'getToolById' : IDL.Func([IDL.Nat], [IDL.Opt(Tool)], ['query']),
-  'getToolsByCategory' : IDL.Func([IDL.Text], [IDL.Vec(Tool)], ['query']),
-  'getTotalToolCount' : IDL.Func([], [IDL.Nat], ['query']),
-  'initialize' : IDL.Func([], [], []),
-  'listAllTools' : IDL.Func(
-      [IDL.Opt(IDL.Text), IDL.Opt(IDL.Text)],
-      [SearchResult],
-      ['query'],
-    ),
+  'getTool' : IDL.Func([IDL.Nat], [IDL.Opt(Tool)], ['query']),
+  'searchTools' : IDL.Func([IDL.Text], [IDL.Vec(Tool)], ['query']),
+  'submitTool' : IDL.Func([NewToolInput], [IDL.Nat], []),
   'upvoteTool' : IDL.Func([IDL.Nat], [], []),
 });
 
 export const idlInitArgs = [];
 
 export const idlFactory = ({ IDL }) => {
+  const Category = IDL.Variant({
+    'Productivity' : IDL.Null,
+    'Research' : IDL.Null,
+    'Code' : IDL.Null,
+    'ImageGeneration' : IDL.Null,
+    'Writing' : IDL.Null,
+    'Audio' : IDL.Null,
+    'Other' : IDL.Null,
+    'Video' : IDL.Null,
+  });
   const Tool = IDL.Record({
     'id' : IDL.Nat,
+    'url' : IDL.Text,
     'upvotes' : IDL.Nat,
-    'featured' : IDL.Bool,
-    'websiteUrl' : IDL.Text,
     'name' : IDL.Text,
-    'tags' : IDL.Vec(IDL.Text),
+    'submittedAt' : IDL.Int,
     'description' : IDL.Text,
-    'category' : IDL.Text,
-    'pricingModel' : IDL.Text,
-    'longDescription' : IDL.Text,
-    'dateAdded' : IDL.Int,
+    'logoUrl' : IDL.Text,
+    'category' : Category,
   });
-  const SearchResult = IDL.Record({
-    'tools' : IDL.Vec(Tool),
-    'totalResults' : IDL.Nat,
+  const NewToolInput = IDL.Record({
+    'url' : IDL.Text,
+    'name' : IDL.Text,
+    'description' : IDL.Text,
+    'logoUrl' : IDL.Text,
+    'category' : Category,
   });
   
   return IDL.Service({
-    'addTool' : IDL.Func(
-        [
-          IDL.Text,
-          IDL.Text,
-          IDL.Text,
-          IDL.Text,
-          IDL.Vec(IDL.Text),
-          IDL.Text,
-          IDL.Text,
-          IDL.Bool,
-        ],
-        [IDL.Nat],
-        [],
-      ),
-    'getAllCategories' : IDL.Func([], [IDL.Vec(IDL.Text)], ['query']),
+    'filterByCategory' : IDL.Func([Category], [IDL.Vec(Tool)], ['query']),
+    'getAllTools' : IDL.Func([], [IDL.Vec(Tool)], ['query']),
+    'getCategoryName' : IDL.Func([Category], [IDL.Text], ['query']),
     'getFeaturedTools' : IDL.Func([], [IDL.Vec(Tool)], ['query']),
-    'getMostUpvotedTools' : IDL.Func([], [IDL.Vec(Tool)], ['query']),
-    'getToolById' : IDL.Func([IDL.Nat], [IDL.Opt(Tool)], ['query']),
-    'getToolsByCategory' : IDL.Func([IDL.Text], [IDL.Vec(Tool)], ['query']),
-    'getTotalToolCount' : IDL.Func([], [IDL.Nat], ['query']),
-    'initialize' : IDL.Func([], [], []),
-    'listAllTools' : IDL.Func(
-        [IDL.Opt(IDL.Text), IDL.Opt(IDL.Text)],
-        [SearchResult],
-        ['query'],
-      ),
+    'getTool' : IDL.Func([IDL.Nat], [IDL.Opt(Tool)], ['query']),
+    'searchTools' : IDL.Func([IDL.Text], [IDL.Vec(Tool)], ['query']),
+    'submitTool' : IDL.Func([NewToolInput], [IDL.Nat], []),
     'upvoteTool' : IDL.Func([IDL.Nat], [], []),
   });
 };
