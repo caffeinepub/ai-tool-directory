@@ -1,0 +1,274 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Bricolage Grotesque ── */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/assets/fonts/BricolageGrotesque[opsz,wdth,wght].woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Figtree ── */
+@font-face {
+  font-family: "Figtree";
+  src: url("/assets/fonts/Figtree[wght].woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Geist Mono ── */
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/assets/fonts/GeistMono[wght].woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --radius: 0.5rem;
+
+    /* Neural Noir — dark-only theme */
+    --background: 0.1 0.005 265;
+    --foreground: 0.96 0.01 265;
+
+    --card: 0.14 0.008 265;
+    --card-foreground: 0.96 0.01 265;
+
+    --popover: 0.16 0.008 265;
+    --popover-foreground: 0.96 0.01 265;
+
+    /* Electric cyan primary */
+    --primary: 0.78 0.18 195;
+    --primary-foreground: 0.08 0.015 265;
+
+    --secondary: 0.18 0.01 265;
+    --secondary-foreground: 0.85 0.01 265;
+
+    --muted: 0.18 0.008 265;
+    --muted-foreground: 0.55 0.015 265;
+
+    --accent: 0.22 0.015 265;
+    --accent-foreground: 0.96 0.01 265;
+
+    /* Emerald success */
+    --success: 0.72 0.16 150;
+    --success-foreground: 0.08 0.01 150;
+
+    /* Amber warning */
+    --warning: 0.78 0.14 75;
+    --warning-foreground: 0.08 0.01 75;
+
+    --destructive: 0.68 0.22 25;
+    --destructive-foreground: 0.96 0.01 265;
+
+    --border: 0.25 0.01 265;
+    --input: 0.22 0.01 265;
+    --ring: 0.78 0.18 195;
+
+    --chart-1: 0.78 0.18 195;
+    --chart-2: 0.72 0.16 150;
+    --chart-3: 0.78 0.14 75;
+    --chart-4: 0.68 0.22 300;
+    --chart-5: 0.68 0.22 25;
+
+    --sidebar: 0.12 0.006 265;
+    --sidebar-foreground: 0.96 0.01 265;
+    --sidebar-primary: 0.78 0.18 195;
+    --sidebar-primary-foreground: 0.08 0.015 265;
+    --sidebar-accent: 0.18 0.01 265;
+    --sidebar-accent-foreground: 0.85 0.01 265;
+    --sidebar-border: 0.25 0.01 265;
+    --sidebar-ring: 0.78 0.18 195;
+
+    /* Custom tokens */
+    --glow-cyan: 0 0 20px oklch(0.78 0.18 195 / 0.35);
+    --glow-cyan-sm: 0 0 8px oklch(0.78 0.18 195 / 0.25);
+    --grid-line: oklch(0.25 0.01 265);
+    --noise-opacity: 0.03;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Figtree", sans-serif;
+    /* Subtle dot-grid background */
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      oklch(0.22 0.01 265) 1px,
+      transparent 0
+    );
+    background-size: 32px 32px;
+    background-attachment: fixed;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(
+        ellipse 80% 60% at 20% -10%,
+        oklch(0.78 0.18 195 / 0.06) 0%,
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 60% 40% at 80% 110%,
+        oklch(0.68 0.22 300 / 0.04) 0%,
+        transparent 60%
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Typography hierarchy */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Bricolage Grotesque", sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: oklch(0.12 0.006 265);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(0.28 0.012 265);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.78 0.18 195 / 0.5);
+  }
+
+  /* Glow utilities */
+  .glow-cyan {
+    box-shadow: var(--glow-cyan);
+  }
+  .glow-cyan-sm {
+    box-shadow: var(--glow-cyan-sm);
+  }
+
+  /* Tag-like mono labels */
+  .mono {
+    font-family: "Geist Mono", monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* Card hover glow */
+  .tool-card {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .tool-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px oklch(0.78 0.18 195 / 0.12);
+    border-color: oklch(0.78 0.18 195 / 0.35);
+  }
+
+  /* Search input glow on focus */
+  .search-input:focus-within {
+    box-shadow: 0 0 0 2px oklch(0.78 0.18 195 / 0.3), var(--glow-cyan-sm);
+  }
+
+  /* Pricing badges */
+  .badge-free {
+    background: oklch(0.72 0.16 150 / 0.15);
+    color: oklch(0.82 0.14 150);
+    border: 1px solid oklch(0.72 0.16 150 / 0.3);
+  }
+  .badge-freemium {
+    background: oklch(0.78 0.14 75 / 0.15);
+    color: oklch(0.85 0.12 75);
+    border: 1px solid oklch(0.78 0.14 75 / 0.3);
+  }
+  .badge-paid {
+    background: oklch(0.68 0.22 25 / 0.15);
+    color: oklch(0.78 0.18 25);
+    border: 1px solid oklch(0.68 0.22 25 / 0.3);
+  }
+  .badge-featured {
+    background: oklch(0.78 0.18 195 / 0.15);
+    color: oklch(0.88 0.14 195);
+    border: 1px solid oklch(0.78 0.18 195 / 0.3);
+  }
+
+  /* Featured section gradient border */
+  .featured-card {
+    background: linear-gradient(
+          oklch(0.14 0.008 265),
+          oklch(0.14 0.008 265)
+        )
+        padding-box,
+      linear-gradient(
+          135deg,
+          oklch(0.78 0.18 195 / 0.5),
+          oklch(0.68 0.22 300 / 0.3)
+        )
+        border-box;
+    border: 1px solid transparent;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .featured-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 12px 40px oklch(0.78 0.18 195 / 0.15),
+      0 4px 16px oklch(0 0 0 / 0.4);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-gradient-cyan {
+    background: linear-gradient(
+      135deg,
+      oklch(0.88 0.14 195),
+      oklch(0.78 0.18 195)
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .text-gradient-hero {
+    background: linear-gradient(
+      135deg,
+      oklch(0.98 0.005 265) 0%,
+      oklch(0.88 0.14 195) 50%,
+      oklch(0.78 0.14 265) 100%
+    );
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
